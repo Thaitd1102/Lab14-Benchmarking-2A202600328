@@ -14,6 +14,13 @@ try:
 except ImportError:
     MainAgent = None
 
+# Optional mock judge import for fallback
+try:
+    from .test_judge_mock import MockGeminiJudge
+    HAS_MOCK = True
+except ImportError:
+    HAS_MOCK = False
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -27,7 +34,7 @@ class BenchmarkRunner:
     4. Aggregate results & generate reports
     """
     
-    def __init__(self, agent=None, judges: List[GeminiJudge] = None):
+    def __init__(self, agent=None, judges: List[GeminiJudge] = None, use_mock: bool = False):
         # Use provided agent, or try to instantiate MainAgent if available
         if agent is None and MainAgent is not None:
             self.agent = MainAgent()
@@ -36,10 +43,19 @@ class BenchmarkRunner:
         
         # Default judges if not provided
         if not judges:
-            judges = [
-                GeminiJudge("gemini-2.0-flash-lite"),  # Free tier
-                GeminiJudge("gemini-1.5-flash")       # Cheaper than pro
-            ]
+            if use_mock and HAS_MOCK:
+                # Use mock judges for testing (faster, no API calls)
+                logger.info("ℹ️  Using MOCK judges (no API calls)")
+                judges = [
+                    MockGeminiJudge("mock-judge-1", score_bias=0.1),
+                    MockGeminiJudge("mock-judge-2", score_bias=-0.1)
+                ]
+            else:
+                # Try real API judges (will fall back to score=0 if API fails)
+                judges = [
+                    GeminiJudge("gemini-2.0-flash-lite"),  # Free tier
+                    GeminiJudge("gemini-1.5-flash")       # Cheaper than pro
+                ]
         
         self.consensus = MultiJudgeConsensus(judges)
         self.results = []

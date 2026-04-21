@@ -10,7 +10,7 @@ try:
     from sentence_transformers import SentenceTransformer
     import faiss
 except ImportError:
-    print("⚠️ Warning: sentence-transformers or faiss not installed. Run: pip install -r requirements.txt")
+    print("Warning: sentence-transformers or faiss not installed. Run: pip install -r requirements.txt")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

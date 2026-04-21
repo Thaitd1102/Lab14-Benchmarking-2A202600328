@@ -6,6 +6,15 @@ import json
 import asyncio
 import numpy as np
 from pathlib import Path
+from dataclasses import dataclass
+
+
+@dataclass
+class JudgeScore:
+    judge_name: str
+    score: float
+    reasoning: str
+    criteria: dict  # Breakdown: accuracy, completeness, clarity
 
 
 class MockGeminiJudge:
@@ -15,7 +24,7 @@ class MockGeminiJudge:
         self.model_name = model_name
         self.score_bias = score_bias  # -1 to +1 bias
     
-    async def evaluate(self, query: str, agent_answer: str, expected_answer: str = "") -> dict:
+    async def evaluate(self, query: str, agent_answer: str, expected_answer: str = "") -> JudgeScore:
         """Mock evaluation."""
         # Simple heuristic: similarity between agent and expected
         similarity = len(set(agent_answer.split()) & set(expected_answer.split())) / max(
@@ -29,17 +38,17 @@ class MockGeminiJudge:
         biased_score = base_score + (self.score_bias * 2)
         score = max(0, min(10, biased_score))
         
-        return {
-            "judge_name": self.model_name,
-            "score": round(score, 1),
-            "reasoning": f"Similarity-based: {similarity:.2%}",
-            "criteria": {
+        return JudgeScore(
+            judge_name=self.model_name,
+            score=round(score, 1),
+            reasoning=f"Similarity-based: {similarity:.2%}",
+            criteria={
                 "accuracy": score * 0.3,
                 "completeness": score * 0.3,
                 "clarity": score * 0.2,
                 "helpfulness": score * 0.2
             }
-        }
+        )
 
 
 class MockMultiJudgeConsensus:
